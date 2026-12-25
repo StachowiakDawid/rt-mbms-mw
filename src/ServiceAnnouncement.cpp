@@ -36,7 +36,7 @@
 MBMS_RT::ServiceAnnouncement::ServiceAnnouncement(const libconfig::Config &cfg, std::string tmgi,
                                                   const std::string &mcast,
                                                   unsigned long long tsi, std::string iface,
-                                                  boost::asio::io_service &io_service, CacheManagement &cache,
+                                                  boost::asio::io_context &io_service, CacheManagement &cache,
                                                   bool seamless_switching,
                                                   get_service_callback_t get_service,
                                                   set_service_callback_t set_service)

@@ -36,7 +36,7 @@ namespace MBMS_RT {
 
     ServiceAnnouncement(const libconfig::Config &cfg, std::string tmgi, const std::string &mcast,
                         unsigned long long tsi,
-                        std::string iface, boost::asio::io_service &io_service, CacheManagement &cache,
+                        std::string iface, boost::asio::io_context &io_service, CacheManagement &cache,
                         bool seamless_switching,
                         get_service_callback_t get_service, set_service_callback_t set_service);
 
@@ -85,7 +85,7 @@ namespace MBMS_RT {
     std::thread _flute_thread;
     std::unique_ptr<LibFlute::Receiver> _flute_receiver;
 
-    boost::asio::io_service &_io_service;
+    boost::asio::io_context &_io_service;
     CacheManagement &_cache;
 
     void _addServiceAnnouncementItems(const std::string &str);

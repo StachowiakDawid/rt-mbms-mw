@@ -26,7 +26,7 @@
 #include "cpprest/base_uri.h"
 
 MBMS_RT::SeamlessContentStream::SeamlessContentStream(std::string base, std::string flute_if,
-                                                      boost::asio::io_service &io_service, CacheManagement &cache,
+                                                      boost::asio::io_context &io_service, CacheManagement &cache,
                                                       DeliveryProtocol protocol, const libconfig::Config &cfg)
     : ContentStream(std::move(base), std::move(flute_if), io_service, cache, protocol, cfg), _tick_interval(1),
       _timer(io_service, _tick_interval) {

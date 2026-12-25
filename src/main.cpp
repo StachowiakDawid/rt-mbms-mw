@@ -152,7 +152,7 @@ auto main(int argc, char **argv) -> int {
   cfg.lookupValue("mw.http_server.uri", uri);
 
   try {
-    boost::asio::io_service io;
+    boost::asio::io_context io;
     MBMS_RT::Middleware mw(io, cfg, uri, arguments.flute_interface);
     io.run();
   } catch (const std::exception& ex) {

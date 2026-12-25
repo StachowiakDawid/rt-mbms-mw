@@ -28,7 +28,7 @@
 namespace MBMS_RT {
   class ContentStream {
     public:
-      ContentStream(std::string base, std::string flute_if, boost::asio::io_service& io_service, CacheManagement& cache, DeliveryProtocol protocol, const libconfig::Config& cfg);
+      ContentStream(std::string base, std::string flute_if, boost::asio::io_context& io_service, CacheManagement& cache, DeliveryProtocol protocol, const libconfig::Config& cfg);
       virtual ~ContentStream();
 
       enum class StreamType {
@@ -83,7 +83,7 @@ namespace MBMS_RT {
       std::thread _flute_thread;
       std::unique_ptr<LibFlute::Receiver> _flute_receiver;
 
-      boost::asio::io_service& _io_service;
+      boost::asio::io_context& _io_service;
       CacheManagement& _cache;
 
       std::string _resolution;

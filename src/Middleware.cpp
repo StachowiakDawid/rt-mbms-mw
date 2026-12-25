@@ -24,7 +24,7 @@
  * @param api_url
  * @param iface
  */
-MBMS_RT::Middleware::Middleware(boost::asio::io_service &io_service, const libconfig::Config &cfg,
+MBMS_RT::Middleware::Middleware(boost::asio::io_context &io_service, const libconfig::Config &cfg,
                                 const std::string &api_url,
                                 const std::string &iface)
     : _rp(cfg), _control(cfg), _cache(cfg, io_service), _api(cfg, api_url, _cache, &_service_announcement, _services),

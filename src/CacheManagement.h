@@ -24,7 +24,7 @@
 namespace MBMS_RT {
   class CacheManagement {
     public:
-      CacheManagement(const libconfig::Config& cfg, boost::asio::io_service& io_service);
+      CacheManagement(const libconfig::Config& cfg, boost::asio::io_context& io_service);
       virtual ~CacheManagement() = default;
 
       void add_item(std::shared_ptr<CacheItem> item) {
@@ -41,6 +41,6 @@ namespace MBMS_RT {
       unsigned _max_cache_size = 512;
       unsigned _total_cache_size = 0;
       unsigned _max_cache_file_age = 30;
-      boost::asio::io_service& _io_service;
+      boost::asio::io_context& _io_service;
   };
 }

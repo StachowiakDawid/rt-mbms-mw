@@ -23,7 +23,7 @@
 #include "spdlog/spdlog.h"
 #include "cpprest/base_uri.h"
 
-MBMS_RT::ContentStream::ContentStream(std::string base, std::string flute_if, boost::asio::io_service &io_service,
+MBMS_RT::ContentStream::ContentStream(std::string base, std::string flute_if, boost::asio::io_context &io_service,
                                       CacheManagement &cache, DeliveryProtocol protocol, const libconfig::Config &cfg)
     : _5gbc_stream_iface(std::move(flute_if)), _cfg(cfg), _delivery_protocol(protocol), _base(std::move(base)),
       _io_service(io_service), _cache(cache), _flute_thread{} {

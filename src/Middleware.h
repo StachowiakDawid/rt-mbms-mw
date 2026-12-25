@@ -15,6 +15,8 @@
 // under the License.
 //
 #pragma once
+#include <boost/asio/deadline_timer.hpp>
+#include <boost/date_time/posix_time/posix_time_types.hpp>
 
 #include <string>
 #include <filesystem>
@@ -32,7 +34,7 @@
 namespace MBMS_RT {
   class Middleware {
     public:
-      Middleware( boost::asio::io_service& io_service, const libconfig::Config& cfg, const std::string& api_url, const std::string& iface);
+      Middleware( boost::asio::io_context& io_service, const libconfig::Config& cfg, const std::string& api_url, const std::string& iface);
 
       std::shared_ptr<Service> get_service(const std::string& service_id);
       void set_service(const std::string& service_id, std::shared_ptr<Service> service) { _services[service_id] = service; };
@@ -61,7 +63,7 @@ namespace MBMS_RT {
 
       const libconfig::Config& _cfg;
       const std::string& _interface;
-      boost::asio::io_service& _io_service;
+      boost::asio::io_context& _io_service;
 
       bool _handle_local_service_announcement();
     };

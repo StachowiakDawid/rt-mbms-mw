@@ -15,6 +15,8 @@
 // under the License.
 //
 #pragma once
+#include <boost/asio/deadline_timer.hpp>
+#include <boost/date_time/posix_time/posix_time_types.hpp>
 
 #include <string>
 #include <thread>
@@ -30,7 +32,7 @@
 namespace MBMS_RT {
   class SeamlessContentStream : public ContentStream{
     public:
-      SeamlessContentStream(std::string base, std::string flute_if, boost::asio::io_service& io_service, CacheManagement& cache, DeliveryProtocol protocol, const libconfig::Config& cfg);
+      SeamlessContentStream(std::string base, std::string flute_if, boost::asio::io_context& io_service, CacheManagement& cache, DeliveryProtocol protocol, const libconfig::Config& cfg);
       virtual ~SeamlessContentStream();
 
       virtual StreamType stream_type() const { return StreamType::SeamlessSwitching; };

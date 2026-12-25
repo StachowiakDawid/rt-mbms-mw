@@ -18,7 +18,7 @@
 #include "CacheManagement.h"
 #include "spdlog/spdlog.h"
 
-MBMS_RT::CacheManagement::CacheManagement(const libconfig::Config& cfg, boost::asio::io_service& io_service)
+MBMS_RT::CacheManagement::CacheManagement(const libconfig::Config& cfg, boost::asio::io_context& io_service)
   : _io_service(io_service)
 {
   cfg.lookupValue("mw.cache.max_total_size", _max_cache_size);

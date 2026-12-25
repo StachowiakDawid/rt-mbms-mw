@@ -1,0 +1,226 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index f5764ba..cefc6d4 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -13,7 +13,10 @@ find_package(spdlog REQUIRED)
+ find_package(PkgConfig REQUIRED)
+ find_package(OpenSSL REQUIRED)
+ pkg_check_modules(TINYXML REQUIRED IMPORTED_TARGET tinyxml2)
+-pkg_check_modules(NETLINK REQUIRED IMPORTED_TARGET libnl-3.0)
++if(NOT APPLE)
++  pkg_check_modules(NETLINK REQUIRED IMPORTED_TARGET libnl-3.0)
++  set(NETLINK_TARGET PkgConfig::NETLINK)
++endif()
+ 
+ add_subdirectory(examples)
+ 
+@@ -24,7 +27,6 @@ include_directories(
+     SYSTEM
+     ${PROJECT_SOURCE_DIR}/utils
+     ${SPDLOG_INCLUDEDIR}
+-    PkgConfig::NETLINK
+     )
+ 
+ configure_file("include/Version.h.in" "Version.h")
+@@ -32,8 +34,13 @@ configure_file("include/Version.h.in" "Version.h")
+ link_directories(
+     )
+ 
+-set(CMAKE_CXX_CLANG_TIDY clang-tidy --format-style=google --checks=clang-diagnostic-*,clang-analyzer-*,-*,bugprone*,modernize*,performance*,-modernize-use-trailing-return-type,-modernize-avoid-c-arrays,-modernize-avoid-bind)
++find_program(CLANG_TIDY_EXE clang-tidy)
+ 
++if(CLANG_TIDY_EXE)
++
++  set(CMAKE_CXX_CLANG_TIDY clang-tidy --format-style=google --checks=clang-diagnostic-*,clang-analyzer-*,-*,bugprone*,modernize*,performance*,-modernize-use-trailing-return-type,-modernize-avoid-c-arrays,-modernize-avoid-bind)
++
++endif()
+ add_library(flute "")
+ target_sources(flute
+   PRIVATE
+@@ -56,6 +63,6 @@ target_link_libraries( flute
+     pthread
+     crypto
+     PkgConfig::TINYXML
+-    PkgConfig::NETLINK
++    ${NETLINK_TARGET}
+ )
+ 
+diff --git a/examples/CMakeLists.txt b/examples/CMakeLists.txt
+index bba302a..fee8209 100644
+--- a/examples/CMakeLists.txt
++++ b/examples/CMakeLists.txt
+@@ -21,8 +21,13 @@ include_directories(
+     ${SPDLOG_INCLUDEDIR}
+     )
+ 
+-set(CMAKE_CXX_CLANG_TIDY clang-tidy --format-style=google --checks=clang-diagnostic-*,clang-analyzer-*,-*,bugprone*,modernize*,performance*)
++find_program(CLANG_TIDY_EXE clang-tidy)
+ 
++if(CLANG_TIDY_EXE)
++
++  set(CMAKE_CXX_CLANG_TIDY clang-tidy --format-style=google --checks=clang-diagnostic-*,clang-analyzer-*,-*,bugprone*,modernize*,performance*)
++
++endif()
+ add_executable(flute-transmitter flute-transmitter.cpp)
+ add_executable(flute-receiver flute-receiver.cpp)
+ 
+diff --git a/examples/flute-receiver.cpp b/examples/flute-receiver.cpp
+index d1ab01b..8427999 100644
+--- a/examples/flute-receiver.cpp
++++ b/examples/flute-receiver.cpp
+@@ -142,7 +142,7 @@ auto main(int argc, char **argv) -> int {
+ 
+   try {
+     // Create a Boost io_service
+-    boost::asio::io_service io;
++    boost::asio::io_context io;
+ 
+     // Create the receiver
+     LibFlute::Receiver receiver(
+diff --git a/examples/flute-transmitter.cpp b/examples/flute-transmitter.cpp
+index a8ca3c1..4e2cc28 100644
+--- a/examples/flute-transmitter.cpp
++++ b/examples/flute-transmitter.cpp
+@@ -171,7 +171,7 @@ auto main(int argc, char **argv) -> int {
+     }
+ 
+     // Create a Boost io_service
+-    boost::asio::io_service io;
++    boost::asio::io_context io;
+ 
+     // Construct the transmitter class
+     LibFlute::Transmitter transmitter(
+diff --git a/include/Receiver.h b/include/Receiver.h
+index 53bb43e..d4f8637 100644
+--- a/include/Receiver.h
++++ b/include/Receiver.h
+@@ -46,7 +46,7 @@ namespace LibFlute {
+       */
+       Receiver( const std::string& iface, const std::string& address, 
+           short port, uint64_t tsi,
+-          boost::asio::io_service& io_service);
++          boost::asio::io_context& io_service);
+ 
+      /**
+       *  Default destructor.
+diff --git a/include/Transmitter.h b/include/Transmitter.h
+index f6d48e2..836e6d1 100644
+--- a/include/Transmitter.h
++++ b/include/Transmitter.h
+@@ -14,6 +14,8 @@
+ // under the License.
+ //
+ #pragma once
++#include <boost/asio/deadline_timer.hpp>
++#include <boost/date_time/posix_time/posix_time_types.hpp>
+ #include <boost/asio.hpp>
+ #include <boost/bind.hpp>
+ #include <queue>
+@@ -51,7 +53,7 @@ namespace LibFlute {
+       Transmitter( const std::string& address, 
+           short port, uint64_t tsi, unsigned short mtu,
+           uint32_t rate_limit,
+-          boost::asio::io_service& io_service);
++          boost::asio::io_context& io_service);
+ 
+      /**
+       *  Default destructor.
+@@ -109,7 +111,7 @@ namespace LibFlute {
+       void handle_send_to(const boost::system::error_code& error);
+       boost::asio::ip::udp::socket _socket;
+       boost::asio::ip::udp::endpoint _endpoint;
+-      boost::asio::io_service& _io_service;
++      boost::asio::io_context& _io_service;
+       boost::asio::deadline_timer _send_timer;
+       boost::asio::deadline_timer _fdt_timer;
+ 
+diff --git a/src/IpSec.cpp b/src/IpSec.cpp
+index de500ab..1c876c0 100644
+--- a/src/IpSec.cpp
++++ b/src/IpSec.cpp
+@@ -17,6 +17,7 @@
+ #include <cstring>
+ #include <iostream>
+ #include "spdlog/spdlog.h"
++#ifdef __linux__
+ #include <netlink/netlink.h>
+ #include <netlink/attr.h>
+ #include <netlink/msg.h>
+@@ -24,10 +25,13 @@
+ #include <linux/in.h>
+ #include <linux/xfrm.h>
+ #include <linux/ipsec.h>
++#endif
+ #include <arpa/inet.h>
+ #include "IpSec.h"
+ #include <boost/algorithm/hex.hpp>
+ 
++#ifdef __linux__
++
+ namespace LibFlute::IpSec {
+   void configure_policy(uint32_t spi, const std::string& dest_address, Direction direction)
+   {
+@@ -126,3 +130,10 @@ namespace LibFlute::IpSec {
+     configure_policy(spi, dest_address, direction);
+   }
+ };
++#else  // non-Linux: XFRM/netlink not available
++
++void LibFlute::IpSec::enable_esp(uint32_t spi, const std::string& dest_address, Direction /*direction*/, const std::string& /*key*/)
++{
++  spdlog::warn("IPSec ESP (SPI {:#x}, {}) requested, but kernel IPSec via netlink is only supported on Linux - ignoring", spi, dest_address);
++}
++#endif
+diff --git a/src/Receiver.cpp b/src/Receiver.cpp
+index 6279325..a952250 100644
+--- a/src/Receiver.cpp
++++ b/src/Receiver.cpp
+@@ -23,13 +23,13 @@
+ 
+ LibFlute::Receiver::Receiver ( const std::string& iface, const std::string& address,
+     short port, uint64_t tsi, 
+-    boost::asio::io_service& io_service)
++    boost::asio::io_context& io_service)
+     : _socket(io_service)
+     , _tsi(tsi)
+     , _mcast_address(address)
+ {
+     boost::asio::ip::udp::endpoint listen_endpoint(
+-        boost::asio::ip::address::from_string(iface), port);
++        boost::asio::ip::make_address(iface), port);
+     _socket.open(listen_endpoint.protocol());
+     _socket.set_option(boost::asio::ip::multicast::enable_loopback(true));
+     _socket.set_option(boost::asio::ip::udp::socket::reuse_address(true));
+@@ -39,7 +39,7 @@ LibFlute::Receiver::Receiver ( const std::string& iface, const std::string& addr
+     // Join the multicast group.
+     _socket.set_option(
+         boost::asio::ip::multicast::join_group(
+-          boost::asio::ip::address::from_string(address)));
++          boost::asio::ip::make_address(address)));
+ 
+     _socket.async_receive_from(
+         boost::asio::buffer(_data, max_length), _sender_endpoint,
+diff --git a/src/Transmitter.cpp b/src/Transmitter.cpp
+index 6d4d68d..576006f 100644
+--- a/src/Transmitter.cpp
++++ b/src/Transmitter.cpp
+@@ -23,8 +23,8 @@
+ #include "IpSec.h"
+ LibFlute::Transmitter::Transmitter ( const std::string& address,
+     short port, uint64_t tsi, unsigned short mtu, uint32_t rate_limit,
+-    boost::asio::io_service& io_service)
+-    : _endpoint(boost::asio::ip::address::from_string(address), port)
++    boost::asio::io_context& io_service)
++    : _endpoint(boost::asio::ip::make_address(address), port)
+     , _socket(io_service, _endpoint.protocol())
+     , _fdt_timer(io_service)
+     , _send_timer(io_service)
+@@ -177,7 +177,7 @@ auto LibFlute::Transmitter::send_next_packet() -> void
+     _send_timer.async_wait( boost::bind(&Transmitter::send_next_packet, this));
+   } else {
+     if (_rate_limit == 0) {
+-      _io_service.post(boost::bind(&Transmitter::send_next_packet, this));
++      boost::asio::post(_io_service, boost::bind(&Transmitter::send_next_packet, this));
+     } else {
+       auto send_duration = ((bytes_queued * 8.0) / (double)_rate_limit/1000.0) * 1000.0 * 1000.0;
+       spdlog::debug("Rate limiter: queued {} bytes, limit {} kbps, next send in {} us", 

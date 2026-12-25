@@ -51,8 +51,10 @@ include_directories(
 configure_file("include/Version.h.in" "Version.h")
 
 # Default value for <LANG>_CLANG_TIDY target property when <LANG> is C, CXX, OBJC or OBJCXX.
-set(CMAKE_CXX_CLANG_TIDY clang-tidy --format-style=google --checks=clang-diagnostic-*,clang-analyzer-*,-*,bugprone*,modernize*,performance*)
-
+find_program(CLANG_TIDY_EXE clang-tidy)
+if(CLANG_TIDY_EXE)
+  set(CMAKE_CXX_CLANG_TIDY clang-tidy --format-style=google --checks=clang-diagnostic-*,clang-analyzer-*,-*,bugprone*,modernize*,performance*)
+endif()
 # Adds an executable target called mw to be built from the source files listed in the command invocation
 add_executable(mw src/main.cpp src/RpRestClient.cpp src/Service.cpp src/ServiceAnnouncement.cpp
         src/CacheManagement.cpp src/ContentStream.cpp src/RestHandler.cpp src/Middleware.cpp
